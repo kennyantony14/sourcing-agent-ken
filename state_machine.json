@@ -1,0 +1,128 @@
+{
+  "Comment": "Candidate Sourcing Agent — per-JD pipeline",
+  "StartAt": "ParseJD",
+  "States": {
+
+    "ParseJD": {
+      "Type": "Task",
+      "Comment": "Use Claude/Bedrock to extract skills, requirements from raw JD text",
+      "Resource": "arn:aws:states:::bedrock:invokeModel",
+      "Parameters": {
+        "ModelId": "anthropic.claude-3-5-sonnet-20241022-v2:0",
+        "Body": {
+          "anthropic_version": "bedrock-2023-05-31",
+          "max_tokens": 800,
+          "messages": [
+            {
+              "role": "user",
+              "content.$": "States.Format('Extract structured info from this JD as JSON with fields: skills_required (array), experience_min (int), experience_max (int), education_required (string), must_have (array), nice_to_have (array).\n\nJD:\n{}', $.jd.description_raw)"
+            }
+          ]
+        }
+      },
+      "ResultSelector": {
+        "parsed_jd.$": "$.Body.content[0].text"
+      },
+      "ResultPath": "$.bedrock_result",
+      "Next": "MergeJDFields",
+      "Retry": [
+        {
+          "ErrorEquals": ["States.TaskFailed"],
+          "IntervalSeconds": 5,
+          "MaxAttempts": 3,
+          "BackoffRate": 2
+        }
+      ]
+    },
+
+    "MergeJDFields": {
+      "Type": "Pass",
+      "Comment": "Merge Bedrock parsed fields back into the JD object",
+      "Parameters": {
+        "jd_id.$":     "$.jd_id",
+        "jd.$":        "$.jd",
+        "parsed_jd.$": "$.bedrock_result.parsed_jd"
+      },
+      "Next": "SourceCandidates"
+    },
+
+    "SourceCandidates": {
+      "Type": "Task",
+      "Comment": "Lambda: search LinkedIn + Naukri + GitHub, push to SQS",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${SourceCandidatesLambdaArn}",
+        "Payload.$":    "$"
+      },
+      "ResultPath": "$.sourcing_result",
+      "Next": "WaitForScoring",
+      "Retry": [
+        {
+          "ErrorEquals": ["Lambda.ServiceException", "Lambda.TooManyRequestsException"],
+          "IntervalSeconds": 10,
+          "MaxAttempts": 2,
+          "BackoffRate": 1.5
+        }
+      ]
+    },
+
+    "WaitForScoring": {
+      "Type": "Wait",
+      "Comment": "Give SQS consumers time to score candidates (2 min buffer)",
+      "Seconds": 120,
+      "Next": "CheckScoringComplete"
+    },
+
+    "CheckScoringComplete": {
+      "Type": "Task",
+      "Comment": "Lambda: check how many candidates have been scored for this JD",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${CheckScoringLambdaArn}",
+        "Payload": {
+          "jd_id.$": "$.jd_id",
+          "expected.$": "$.sourcing_result.Payload.candidates_queued"
+        }
+      },
+      "ResultPath": "$.scoring_check",
+      "Next": "IsScoringComplete"
+    },
+
+    "IsScoringComplete": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable":       "$.scoring_check.Payload.complete",
+          "BooleanEquals":  true,
+          "Next":           "NotifyRecruiter"
+        }
+      ],
+      "Default": "WaitMore"
+    },
+
+    "WaitMore": {
+      "Type": "Wait",
+      "Comment": "Additional 60 s wait if scoring is still in progress",
+      "Seconds": 60,
+      "Next": "CheckScoringComplete"
+    },
+
+    "NotifyRecruiter": {
+      "Type": "Task",
+      "Comment": "Publish SNS notification with top-10 batch link for recruiter",
+      "Resource": "arn:aws:states:::sns:publish",
+      "Parameters": {
+        "TopicArn": "${RecruiterSnsTopicArn}",
+        "Subject.$": "States.Format('Candidates ready: {}', $.jd.title)",
+        "Message.$": "States.Format('Sourcing complete for {}. View top candidates at: https://api.lenskart-sourcing.internal/batches?jd_id={}', $.jd.title, $.jd_id)"
+      },
+      "ResultPath": null,
+      "Next": "Done"
+    },
+
+    "Done": {
+      "Type": "Succeed"
+    }
+
+  }
+}

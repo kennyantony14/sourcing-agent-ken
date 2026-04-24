@@ -1,0 +1,1188 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Sourcing Agent Ken â€” Lenskart</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#F0F1FF}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes matrixFall{0%{transform:translateY(-20px);opacity:0}5%{opacity:1}95%{opacity:.8}100%{transform:translateY(420px);opacity:0}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+@keyframes charge{0%{width:20%}50%{width:80%}100%{width:20%}}
+@keyframes scanline{0%{top:-4px}100%{top:100%}}
+@keyframes glow-pulse{0%,100%{box-shadow:0 0 8px rgba(0,191,165,.4)}50%{box-shadow:0 0 24px rgba(0,191,165,.9)}}
+@keyframes float3d{0%,100%{transform:perspective(800px) rotateY(-3deg) rotateX(2deg)}50%{transform:perspective(800px) rotateY(3deg) rotateX(-2deg)}}
+@keyframes shimmer{0%{background-position:-200% 0}100%{background-position:200% 0}}
+@keyframes textGlow{0%,100%{text-shadow:0 0 4px #00FF41}50%{text-shadow:0 0 12px #00FF41,0 0 24px #00BFA5}}
+@keyframes borderPulse{0%,100%{border-color:#00BFA5}50%{border-color:#00FF41}}
+
+.spin{animation:spin 1s linear infinite}
+.pulse-dot{animation:pulse 1.5s ease-in-out infinite}
+.fade-up{animation:fadeUp .3s ease}
+.skeleton{background:linear-gradient(90deg,#e8eaf6 25%,#f3f4ff 50%,#e8eaf6 75%);background-size:200%;animation:shimmer 1.5s infinite}
+.float-3d{animation:float3d 6s ease-in-out infinite}
+.glow{animation:glow-pulse 2s ease-in-out infinite}
+.matrix-char{animation:textGlow 2s ease-in-out infinite}
+
+.modal-overlay{position:fixed;inset:0;background:rgba(28,29,94,.5);backdrop-filter:blur(8px);z-index:200;display:flex;align-items:center;justify-content:center;padding:1rem}
+.modal-box{background:#ffffff;border:1px solid #C7D2FE;border-radius:1.25rem;width:100%;max-width:600px;max-height:90vh;overflow-y:auto;box-shadow:0 32px 80px rgba(53,98,253,.15)}
+
+.score-bar-fill{animation:shimmer .8s cubic-bezier(.4,0,.2,1) forwards}
+.card-3d{transition:all .3s ease;transform-style:preserve-3d}
+.card-3d:hover{transform:perspective(1000px) rotateY(-2deg) rotateX(1deg) translateY(-4px);box-shadow:0 20px 60px rgba(53,98,253,.12)}
+
+.tooltip-wrap{position:relative}
+.tooltip-content{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:#1C1D5E;border:1px solid #4F52C8;border-radius:.75rem;padding:.75rem 1rem;width:220px;z-index:50;opacity:0;pointer-events:none;transition:opacity .2s;box-shadow:0 8px 32px rgba(46,49,146,.25)}
+.tooltip-wrap:hover .tooltip-content{opacity:1}
+
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-track{background:#F0F1FF}
+::-webkit-scrollbar-thumb{background:#A5B4FC;border-radius:4px}
+
+/* Matrix terminal */
+.matrix-panel{background:#000;border-radius:1rem;overflow:hidden;border:2px solid #00FF41;box-shadow:0 0 40px rgba(0,255,65,.2),0 0 80px rgba(0,191,165,.1);position:relative}
+.matrix-rain-col{position:absolute;top:0;display:flex;flex-direction:column;align-items:center;font-family:'Courier New',monospace;font-size:13px;font-weight:700;color:#00FF41;line-height:1.4;text-shadow:0 0 8px #00FF41;animation:matrixFall linear infinite}
+.matrix-scanline{position:absolute;left:0;right:0;height:3px;background:linear-gradient(90deg,transparent,rgba(0,255,65,.15),transparent);animation:scanline 2.5s linear infinite;pointer-events:none;z-index:2}
+.terminal-log{background:rgba(0,10,0,.95);border-top:1px solid #00FF41;font-family:'Courier New',monospace;padding:1rem 1.25rem;position:relative;z-index:3}
+.terminal-line{font-size:11px;line-height:1.8;color:#00FF41}
+.terminal-line.dim{color:#00BFA5;opacity:.6}
+
+/* Battery */
+.battery-wrap{position:relative;display:inline-flex;align-items:center}
+.battery-body{width:64px;height:28px;border:2px solid #00BFA5;border-radius:5px;position:relative;padding:3px;background:rgba(0,191,165,.05);animation:borderPulse 1.5s ease-in-out infinite}
+.battery-tip{width:5px;height:13px;background:#00BFA5;border-radius:0 3px 3px 0;position:absolute;right:-7px;top:50%;transform:translateY(-50%)}
+.battery-fill{height:100%;border-radius:3px;transition:width .6s ease;position:relative;overflow:hidden}
+.battery-fill::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent 0%,rgba(255,255,255,.3) 50%,transparent 100%);background-size:200% 100%;animation:shimmer 1s linear infinite}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useCallback, useRef, useMemo } = React;
+
+/* â”€â”€ API â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+const API_BASE = window.__API_BASE__ || '';
+const api = {
+  get: p        => fetch(API_BASE+p).then(r=>r.json()),
+  post:(p,o={}) => fetch(API_BASE+p,{method:'POST',...o}).then(r=>r.json()),
+  del: p        => fetch(API_BASE+p,{method:'DELETE'}).then(r=>r.json()),
+};
+
+/* â”€â”€ Design tokens â€” Light theme â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+const T = {
+  primary:'#3562FD', primaryL:'#EEF2FF',
+  indigo:'#2E3192',  indigoD:'#1C1D5E', indigoL:'#ECEDFB',
+  teal:'#00BFA5',    tealD:'#007D6B',   tealL:'#E0F9F6',
+  ocean:'#0073D1',   oceanD:'#004788',  oceanL:'#E6F3FF',
+  gold:'#F5A623',    goldD:'#B86E00',   goldL:'#FFF8EC',
+  coral:'#FF6B6B',   coralL:'#FFF0F0',
+  bg:'#F0F1FF', card:'#FFFFFF', cardBorder:'#E2E8F0',
+  textPrimary:'#1E293B', textSecondary:'#475569', textMuted:'#94A3B8',
+};
+
+const CAT = {
+  engineering:{ label:'Engineering',icon:'âš™ï¸',color:T.primary,   bg:T.primaryL,  border:T.primary  },
+  data_ai:    { label:'Data & AI',  icon:'ðŸ§ ',color:T.teal,      bg:T.tealL,     border:T.teal     },
+  product:    { label:'Product',    icon:'ðŸ“¦',color:T.indigo,    bg:T.indigoL,   border:T.indigo   },
+  design:     { label:'Design',     icon:'ðŸŽ¨',color:T.gold,      bg:T.goldL,     border:T.gold     },
+  other:      { label:'General',    icon:'ðŸ’¼',color:T.textSecondary,bg:'rgba(100,116,139,.1)',border:T.textMuted},
+};
+const STS = {
+  pending:{label:'Not Started',bg:'rgba(100,116,139,.15)',text:'#94A3B8',dot:'#475569',pulse:false},
+  running:{label:'Sourcingâ€¦',  bg:T.goldL,               text:T.gold,   dot:T.gold,  pulse:true },
+  done:   {label:'Ready',      bg:T.tealL,               text:T.teal,   dot:T.teal,  pulse:false},
+  error:  {label:'Error',      bg:T.coralL,              text:T.coral,  dot:T.coral, pulse:false},
+};
+const AI_CFG = {
+  ai_boost:   {label:'AI Boost âš¡',  bg:T.tealL,   text:T.teal,  border:T.teal  },
+  ai_relevant:{label:'AI Relevant ðŸ¤–',bg:T.oceanL,  text:T.ocean, border:T.ocean },
+  none:       {label:'No AI',        bg:'rgba(100,116,139,.1)',text:'#64748B',border:'#334155'},
+};
+const LOC_CFG = {
+  primary:               {label:'BLR / GGN',   bg:T.tealL,  text:T.teal, border:T.teal},
+  metro_open_to_relocate:{label:'Metroâ†’Relocate',bg:T.goldL,text:T.gold, border:T.gold},
+  other:                 {label:'Other',        bg:'rgba(100,116,139,.1)',text:'#64748B',border:'#334155'},
+};
+const CO_CFG = {
+  enterprise:{label:'Enterprise',bg:T.indigoL,text:'#A5B4FC'},
+  mid:       {label:'Mid-size',  bg:T.oceanL, text:'#7DD3FC'},
+  small:     {label:'Startup',   bg:T.tealL,  text:T.teal  },
+};
+const SRC_CFG = {
+  github:        {label:'GitHub',   bg:'#1C1D5E',text:'#A5B4FC'},
+  linkedin_apify:{label:'LinkedIn', bg:'#0A66C2',text:'#fff'   },
+  behance:       {label:'Behance',  bg:'#1769FF',text:'#fff'   },
+};
+
+/* â”€â”€ Helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+function fmt(n){return n>=1000?(n/1000).toFixed(1)+'k':String(n||0)}
+function cl(...a){return a.filter(Boolean).join(' ')}
+function daysSince(d){if(!d)return null;try{return Math.floor((Date.now()-new Date(d))/86400000)}catch{return null}}
+
+function Chip({color,bg,border,children,small}){
+  return(
+    <span style={{color,background:bg,border:`1px solid ${border||color+'50'}`,fontSize:small?'10px':'11px'}}
+          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-bold">
+      {children}
+    </span>
+  );
+}
+function Tag({bg,color,children}){
+  return <span style={{background:bg,color}} className="px-2 py-0.5 rounded-lg text-xs font-bold">{children}</span>;
+}
+
+/* â”€â”€ LK Logo â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+function LKLogo({size=32}){
+  return(
+    <div style={{width:size,height:size,background:`linear-gradient(135deg,${T.teal},${T.primary})`,borderRadius:Math.round(size*.28),display:'flex',alignItems:'center',justifyContent:'center',boxShadow:`0 4px 16px ${T.teal}60`}}>
+      <span style={{color:'#fff',fontWeight:900,fontSize:size*.4,letterSpacing:'-1px',fontFamily:'system-ui'}}>LK</span>
+    </div>
+  );
+}
+
+/* â”€â”€ Battery Status Bar â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+function BatteryBar({ status, found, scored, max=30 }){
+  // 4 real pipeline stages with honest progress
+  const STAGES = [
+    { label:'Searching',  icon:'ðŸ”', threshold:0   },
+    { label:'Found',      icon:'ðŸ“¥', threshold:0.3 },
+    { label:'Scoring',    icon:'âš¡', threshold:0.6 },
+    { label:'Ranking',    icon:'ðŸ†', threshold:0.9 },
+  ];
+
+  // Compute real pct: 0â€“50% from found, 50â€“100% from scored
+  const foundPct  = Math.min(50, found > 0 ? Math.min(50, (found / Math.max(max, 1)) * 50) : 0);
+  const scoredPct = Math.min(50, scored > 0 ? Math.min(50, (scored / Math.max(found, 1)) * 50) : 0);
+  const pct = Math.round(foundPct + scoredPct);
+
+  const color = pct < 25 ? T.coral : pct < 55 ? T.gold : T.teal;
+  const glow  = pct < 25 ? '#FF6B6B' : pct < 55 ? '#F5A623' : '#00BFA5';
+
+  // Which stage are we in?
+  const stageIdx = pct >= 90 ? 3 : pct >= 60 ? 2 : pct >= 30 ? 1 : 0;
+
+  return(
+    <div style={{display:'flex',flexDirection:'column',gap:8,minWidth:220}}>
+      {/* Battery row */}
+      <div style={{display:'flex',alignItems:'center',gap:10}}>
+        {/* Battery widget */}
+        <div style={{position:'relative',display:'flex',alignItems:'center'}}>
+          <div style={{
+            width:90, height:32, border:`2px solid ${color}`,
+            borderRadius:6, padding:3, background:'rgba(0,0,0,.1)',
+            boxShadow:`0 0 10px ${glow}40`,
+            position:'relative', overflow:'hidden',
+          }}>
+            {/* Fill */}
+            <div style={{
+              height:'100%', width:`${pct}%`, borderRadius:4,
+              background:`linear-gradient(90deg,${color}CC,${color})`,
+              boxShadow:`inset 0 1px 0 rgba(255,255,255,.3)`,
+              transition:'width .8s cubic-bezier(.4,0,.2,1)',
+              position:'relative', overflow:'hidden',
+            }}>
+              {/* Shimmer stripe */}
+              <div style={{position:'absolute',inset:0,background:'linear-gradient(90deg,transparent 30%,rgba(255,255,255,.25) 50%,transparent 70%)',backgroundSize:'200% 100%',animation:'shimmer 1.2s linear infinite'}}/>
+            </div>
+            {/* Pct label */}
+            <div style={{position:'absolute',inset:0,display:'flex',alignItems:'center',justifyContent:'center',fontSize:10,fontWeight:900,color:'#fff',textShadow:'0 1px 2px rgba(0,0,0,.6)'}}>
+              {pct}%
+            </div>
+          </div>
+          {/* Tip */}
+          <div style={{width:5,height:14,background:color,borderRadius:'0 3px 3px 0',boxShadow:`0 0 6px ${glow}`}}/>
+        </div>
+
+        {/* Current stage */}
+        <div>
+          <div style={{display:'flex',alignItems:'center',gap:4}}>
+            <span style={{fontSize:13}}>{STAGES[stageIdx].icon}</span>
+            <span style={{color,fontSize:12,fontWeight:800}}>{STAGES[stageIdx].label}â€¦</span>
+          </div>
+          <span style={{color:T.textMuted,fontSize:10}}>
+            {found} found Â· {scored} scored
+          </span>
+        </div>
+      </div>
+
+      {/* Step dots */}
+      <div style={{display:'flex',alignItems:'center',gap:4}}>
+        {STAGES.map((s,i)=>{
+          const done    = i < stageIdx;
+          const current = i === stageIdx;
+          return(
+            <React.Fragment key={i}>
+              <div style={{display:'flex',flexDirection:'column',alignItems:'center',gap:2}}>
+                <div style={{
+                  width:20, height:20, borderRadius:'50%',
+                  background: done?T.teal:current?color:'rgba(148,163,184,.2)',
+                  border:`2px solid ${done?T.teal:current?color:'#CBD5E1'}`,
+                  display:'flex',alignItems:'center',justifyContent:'center',
+                  fontSize:9, boxShadow:current?`0 0 8px ${glow}`:'none',
+                  transition:'all .4s',
+                }}>
+                  {done?'âœ“':current?<span style={{animation:'pulse 1s infinite'}}>â—</span>:'â—‹'}
+                </div>
+                <span style={{fontSize:8,color:done||current?color:T.textMuted,fontWeight:700,whiteSpace:'nowrap'}}>{s.label}</span>
+              </div>
+              {i<STAGES.length-1&&<div style={{flex:1,height:2,background:done?T.teal:'rgba(148,163,184,.2)',transition:'background .5s',borderRadius:1,marginBottom:14}}/>}
+            </React.Fragment>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/* â”€â”€ Matrix Sourcing Animation â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+const MATRIX_CHARS = 'ã‚¢ã‚¤ã‚¦ã‚¨ã‚ªã‚«ã‚­ã‚¯ã‚±ã‚³ã‚µã‚·ã‚¹ã‚»ã‚½ã‚¿ãƒãƒ„ãƒ†ãƒˆãƒŠãƒ‹ãƒŒãƒãƒŽãƒãƒ’ãƒ•ãƒ˜ãƒ›ãƒžãƒŸãƒ ãƒ¡ãƒ¢ãƒ¤ãƒ¦ãƒ¨ãƒ©ãƒªãƒ«ãƒ¬ãƒ­ãƒ¯ãƒ²ãƒ³0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ!@#$%&*<>{}[]|/\\'.split('');
+const MATRIX_GREEN = '#00FF41';
+const MATRIX_DIM   = '#006B18';
+
+function MatrixColumn({ col, height }){
+  const [chars, setChars] = useState(()=>Array.from({length:Math.floor(height/18)+2},()=>MATRIX_CHARS[Math.floor(Math.random()*MATRIX_CHARS.length)]));
+  const [top, setTop]     = useState(-chars.length*18);
+
+  useEffect(()=>{
+    const speed = 60 + Math.random()*80; // px/s varies per column
+    let pos = -chars.length*18 - Math.random()*300;
+    let raf;
+    let last = null;
+    const step = ts => {
+      if(last===null) last=ts;
+      const dt = (ts-last)/1000;
+      last = ts;
+      pos += speed*dt;
+      if(pos > height+40) {
+        pos = -chars.length*18;
+        setChars(arr=>arr.map(()=>MATRIX_CHARS[Math.floor(Math.random()*MATRIX_CHARS.length)]));
+      }
+      setTop(Math.round(pos));
+      // randomly change one char
+      if(Math.random()<.15) setChars(arr=>{const n=[...arr];n[Math.floor(Math.random()*n.length)]=MATRIX_CHARS[Math.floor(Math.random()*MATRIX_CHARS.length)];return n;});
+      raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return()=>cancelAnimationFrame(raf);
+  },[]);
+
+  return(
+    <div style={{position:'absolute',left:col*20,top,display:'flex',flexDirection:'column',alignItems:'center',pointerEvents:'none'}}>
+      {chars.map((c,i)=>(
+        <span key={i} style={{
+          fontFamily:"'Courier New',monospace",
+          fontSize:13,lineHeight:'18px',fontWeight:700,
+          color: i===chars.length-1 ? '#CCFFDD' : i>=chars.length-3 ? MATRIX_GREEN : MATRIX_DIM,
+          textShadow: i>=chars.length-2 ? `0 0 8px ${MATRIX_GREEN},0 0 16px ${MATRIX_GREEN}` : 'none',
+          opacity: i===chars.length-1?1:0.3+i/chars.length*0.7,
+        }}>{c}</span>
+      ))}
+    </div>
+  );
+}
+
+function HackerAnimation({ jdTitle }){
+  const [lines, setLines] = useState([]);
+  const panelRef = useRef(null);
+  const [panelW, setPanelW] = useState(400);
+  const RAIN_HEIGHT = 160;
+  const numCols = Math.floor(panelW/20);
+
+  useEffect(()=>{
+    if(panelRef.current) setPanelW(panelRef.current.offsetWidth);
+  },[]);
+
+  const MESSAGES = [
+    {t:'sys',  m:`SOURCING ENGINE v2.0 â€” INITIALIZING`},
+    {t:'info', m:`TARGET: ${jdTitle}`},
+    {t:'cmd',  m:`$ github.search_users(location="bangalore", language="python")`},
+    {t:'ok',   m:`âœ“ 892 profiles indexed Â· filtering service companies...`},
+    {t:'cmd',  m:`$ apify.run("harvestapi/linkedin-profile-scraper")`},
+    {t:'ok',   m:`âœ“ Apify actor RUNNING Â· pulling LinkedIn profiles...`},
+    {t:'cmd',  m:`$ scoring_engine.score(skills=0.35, edu=0.20, co=0.25)`},
+    {t:'ok',   m:`âœ“ AI boost detected Â· +15pts applied to ai_boost candidates`},
+    {t:'cmd',  m:`$ db.save_batch(candidates) Â· queue.publish(jd_id)`},
+    {t:'ok',   m:`âœ“ Candidates ranked by total_score DESC`},
+    {t:'sys',  m:`PIPELINE COMPLETE â€” batch ready for review âœ“`},
+  ];
+
+  useEffect(()=>{
+    let i=0;
+    const run = ()=>{
+      if(i<MESSAGES.length){
+        const msg = MESSAGES[i++];
+        setLines(prev=>[...prev.slice(-7), msg]);
+        setTimeout(run, 600+Math.random()*500);
+      }
+    };
+    const t = setTimeout(run, 300);
+    return()=>clearTimeout(t);
+  },[jdTitle]);
+
+  const COLOR = {sys:'#00FF41',info:'#00BFA5',cmd:'#7DD3FC',ok:'#A3E635'};
+  const PREFIX = {sys:'[SYS] ',info:'[INF] ',cmd:'',ok:'[OK]  '};
+
+  return(
+    <div className="matrix-panel" ref={panelRef}>
+      {/* Matrix rain â€” full panel, no terminal log */}
+      <div style={{height:220,position:'relative',overflow:'hidden',background:'#000'}}>
+        <div className="matrix-scanline"/>
+        {Array.from({length:numCols},(_,i)=><MatrixColumn key={i} col={i} height={220}/>)}
+        {/* Dark vignette edges */}
+        <div style={{position:'absolute',inset:0,background:'radial-gradient(ellipse at center,transparent 40%,rgba(0,0,0,.7) 100%)',pointerEvents:'none',zIndex:4}}/>
+        {/* Centre overlay */}
+        <div style={{position:'absolute',inset:0,display:'flex',alignItems:'center',justifyContent:'center',zIndex:5}}>
+          <div style={{textAlign:'center',padding:'1rem 2rem',background:'rgba(0,0,0,.5)',borderRadius:12,border:`1px solid rgba(0,255,65,.2)`,backdropFilter:'blur(2px)'}}>
+            <div style={{fontFamily:"'Courier New',monospace",fontSize:16,fontWeight:900,color:MATRIX_GREEN,textShadow:`0 0 14px ${MATRIX_GREEN},0 0 28px ${MATRIX_GREEN}`,letterSpacing:5,marginBottom:6,animation:'textGlow 2s ease-in-out infinite'}}>
+              â—ˆ SOURCING ENGINE â—ˆ
+            </div>
+            <div style={{fontFamily:"'Courier New',monospace",fontSize:11,color:'rgba(0,255,65,.55)',letterSpacing:3,marginBottom:10}}>
+              AGENT KEN Â· v2.0 Â· ACTIVE
+            </div>
+            {/* Live ticker */}
+            <div style={{display:'flex',alignItems:'center',justifyContent:'center',gap:6}}>
+              <span style={{width:7,height:7,borderRadius:'50%',background:MATRIX_GREEN,display:'inline-block',boxShadow:`0 0 8px ${MATRIX_GREEN}`,animation:'pulse 1s infinite'}}/>
+              <span style={{fontFamily:"'Courier New',monospace",fontSize:10,color:'rgba(0,255,65,.7)',letterSpacing:2}}>SCANNING PROFILESâ€¦</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* â”€â”€ GitHub Activity Chart â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+function ActivityChart({ activityByYear={}, lastActive, streakDays=0, weeklyCommits=0 }){
+  const years = Object.keys(activityByYear).sort().reverse().slice(0,4);
+  const maxVal = Math.max(...Object.values(activityByYear), 1);
+  const daysAgo = daysSince(lastActive);
+  const activityLevel = daysAgo===null?'Unknown':daysAgo<7?'Very Active':daysAgo<30?'Active':daysAgo<90?'Moderate':'Inactive';
+  const actColor = daysAgo===null?T.textMuted:daysAgo<7?T.teal:daysAgo<30?T.ocean:daysAgo<90?T.gold:T.coral;
+
+  return(
+    <div style={{background:'rgba(0,0,0,.3)',borderRadius:'.75rem',padding:'1rem',border:`1px solid ${T.cardBorder}`}}>
+      <div className="flex items-center justify-between mb-3">
+        <p style={{color:T.teal,fontSize:11}} className="font-black uppercase tracking-wide">GitHub Activity</p>
+        <Chip color={actColor} bg={`${actColor}20`} border={actColor} small>
+          {activityLevel} {daysAgo!==null&&daysAgo<365?`Â· ${daysAgo}d ago`:''}
+        </Chip>
+      </div>
+      {years.length>0&&(
+        <div className="flex items-end gap-2 mb-3" style={{height:40}}>
+          {years.map(y=>{
+            const val = activityByYear[y]||0;
+            const h = Math.round((val/maxVal)*100);
+            return(
+              <div key={y} className="flex-1 flex flex-col items-center gap-1">
+                <div style={{height:`${h}%`,minHeight:3,background:`linear-gradient(180deg,${T.teal},${T.ocean})`,borderRadius:2,width:'100%'}}/>
+                <span style={{fontSize:9,color:T.textMuted}}>{y}</span>
+                <span style={{fontSize:9,color:T.teal,fontWeight:700}}>{fmt(val)}</span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+      <div className="flex gap-3">
+        {weeklyCommits>0&&<span style={{fontSize:10,color:T.textSecondary}}>âš¡ <span style={{color:T.teal,fontWeight:700}}>{weeklyCommits}</span> push events</span>}
+        {lastActive&&<span style={{fontSize:10,color:T.textSecondary}}>ðŸ“… Last: <span style={{color:T.ocean,fontWeight:700}}>{lastActive}</span></span>}
+      </div>
+    </div>
+  );
+}
+
+/* â”€â”€ Skill Tooltip â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+function SkillTag({ skill, matchesJD=false }){
+  return(
+    <div className="tooltip-wrap">
+      <span style={{
+        background: matchesJD?T.tealL:T.indigoL,
+        color: matchesJD?T.teal:'#A5B4FC',
+        border:`1px solid ${matchesJD?T.teal:T.indigo+'50'}`,
+        fontSize:11,
+      }} className="px-2 py-0.5 rounded-lg font-bold inline-block cursor-pointer">
+        {matchesJD&&'âœ“ '}{skill}
+      </span>
+      <div className="tooltip-content">
+        <p style={{color:T.teal,fontSize:11,fontWeight:700}} className="mb-1">{skill}</p>
+        <p style={{color:T.textSecondary,fontSize:10}}>
+          {matchesJD?'âœ… Matches JD requirement':'Listed skill'}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+/* â”€â”€ Score Bar with tooltip â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+function ScoreBarTooltip({ label, value, color, bg, tip }){
+  return(
+    <div className="tooltip-wrap">
+      <div>
+        <div className="flex justify-between items-center mb-1">
+          <span style={{color:T.textSecondary,fontSize:10}} className="font-semibold">{label}</span>
+          <span style={{color,fontSize:10}} className="font-black">{Math.round(value||0)}</span>
+        </div>
+        <div style={{height:6,borderRadius:99,background:bg||'rgba(255,255,255,.06)',overflow:'hidden'}}>
+          <div style={{width:`${Math.min(value||0,100)}%`,height:'100%',borderRadius:99,background:color,boxShadow:`0 0 6px ${color}80`}}
+               className="score-bar-fill"/>
+        </div>
+      </div>
+      <div className="tooltip-content">
+        <p style={{color,fontSize:11,fontWeight:700}} className="mb-1">{label}: {Math.round(value||0)}/100</p>
+        <p style={{color:T.textSecondary,fontSize:10}}>{tip}</p>
+      </div>
+    </div>
+  );
+}
+
+/* â”€â”€ Education Modal â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+function EduModal({ education, name, skills=[], onClose }){
+  function tier(inst=''){
+    const i=inst.toLowerCase();
+    if(/\biit\b|iisc|bits pilani|iim\b|iiit hyderabad|stanford|mit|harvard|oxford|cambridge|cmu|berkeley/.test(i)) return 1;
+    if(/\bnit\b|dtu|nsit|vit\b|manipal|srm\b|psg\b|coep|thapar|daiict|pes\b|rvce|bmsce/.test(i)) return 2;
+    return inst?2:3;
+  }
+  const TIER = {
+    1:{label:'â­ Tier 1 â€” Premier',color:T.gold,bg:T.goldL,border:T.gold},
+    2:{label:'âœ“ Tier 2 â€” Good',   color:T.ocean,bg:T.oceanL,border:T.ocean},
+    3:{label:'General',            color:T.textSecondary,bg:'rgba(100,116,139,.1)',border:'#334155'},
+  };
+  return(
+    <div className="modal-overlay" onClick={onClose}>
+      <div className="modal-box fade-up" onClick={e=>e.stopPropagation()}>
+        <div style={{background:`linear-gradient(135deg,${T.indigoD},${T.indigo})`,padding:'1.5rem',borderRadius:'1.25rem 1.25rem 0 0'}}>
+          <div className="flex items-start justify-between">
+            <div>
+              <p style={{color:'rgba(255,255,255,.5)',fontSize:11,fontWeight:700}} className="mb-1">ðŸŽ“ EDUCATION PROFILE</p>
+              <h2 style={{color:'#fff',fontSize:18,fontWeight:900}}>{name}</h2>
+            </div>
+            <button onClick={onClose} style={{color:'rgba(255,255,255,.6)',background:'rgba(255,255,255,.1)',borderRadius:'50%',width:32,height:32,display:'flex',alignItems:'center',justifyContent:'center',fontSize:18,border:'none',cursor:'pointer'}}>Ã—</button>
+          </div>
+        </div>
+        <div style={{padding:'1.5rem'}}>
+          {(!education||education.length===0)?(
+            <div style={{textAlign:'center',padding:'2rem 0'}}>
+              <div style={{fontSize:40,marginBottom:12}}>ðŸŽ“</div>
+              <p style={{color:T.textSecondary}}>No education data found in public profile</p>
+              <p style={{color:T.textMuted,fontSize:12,marginTop:8}}>May be listed on LinkedIn or university directory</p>
+            </div>
+          ):(
+            <div style={{display:'flex',flexDirection:'column',gap:12}}>
+              {education.map((ed,i)=>{
+                const t=tier(ed.institution||'');
+                const cfg=TIER[t];
+                return(
+                  <div key={i} style={{background:`rgba(255,255,255,.03)`,border:`1px solid ${cfg.border}30`,borderRadius:'.75rem',padding:'1rem',borderLeft:`3px solid ${cfg.color}`}}>
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <p style={{color:T.textPrimary,fontWeight:800,fontSize:14}}>{ed.institution||'Unknown Institution'}</p>
+                        <p style={{color:T.textSecondary,fontSize:13,marginTop:2}}>{[ed.degree,ed.field].filter(Boolean).join(' Â· ')||'Degree not listed'}</p>
+                        {ed.year&&<p style={{color:T.textMuted,fontSize:11,marginTop:4}}>Class of {ed.year}</p>}
+                      </div>
+                      <span style={{background:cfg.bg,color:cfg.color,border:`1px solid ${cfg.border}`,fontSize:10,padding:'2px 8px',borderRadius:99,fontWeight:700,flexShrink:0}}>{cfg.label}</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+          {skills.length>0&&(
+            <div style={{marginTop:16,paddingTop:16,borderTop:`1px solid ${T.cardBorder}`}}>
+              <p style={{color:T.teal,fontSize:11,fontWeight:700,marginBottom:8}}>SKILLS FROM PROFILE</p>
+              <div style={{display:'flex',flexWrap:'wrap',gap:6}}>
+                {skills.slice(0,12).map(s=><Tag key={s} bg={T.tealL} color={T.teal}>{s}</Tag>)}
+              </div>
+            </div>
+          )}
+          <button onClick={onClose} style={{marginTop:20,width:'100%',padding:'12px',background:`linear-gradient(135deg,${T.indigoD},${T.indigo})`,color:'#fff',borderRadius:'.75rem',border:'none',cursor:'pointer',fontWeight:700,fontSize:14}}>
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* â”€â”€ Candidate Card â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+function CandidateCard({ c, rank, onEduClick, jdSkills=[] }){
+  const [expanded, setExpanded] = useState(false);
+  const ai  = AI_CFG[c.ai_tag]  || AI_CFG.none;
+  const loc = LOC_CFG[c.location_tag] || LOC_CFG.other;
+  const co  = CO_CFG[c.company_category] || CO_CFG.small;
+  const src = SRC_CFG[c.source] || SRC_CFG.github;
+  const isGH = c.source==='github';
+  const initials = (c.full_name||'?').split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
+  const RANK_G = [
+    `linear-gradient(135deg,${T.gold},${T.goldD})`,
+    `linear-gradient(135deg,#9CA3AF,#6B7280)`,
+    `linear-gradient(135deg,${T.teal},${T.tealD})`,
+    `linear-gradient(135deg,${T.indigo},${T.indigoD})`,
+  ][Math.min(rank-1,3)];
+  const RANK_SHADOWS = [
+    `0 4px 16px ${T.gold}60`, `0 4px 12px rgba(100,116,139,.4)`,
+    `0 4px 16px ${T.teal}60`, 'none',
+  ][Math.min(rank-1,3)];
+  const AV_COLORS = [T.tealL,T.oceanL,T.goldL,T.indigoL,'rgba(255,107,107,.15)'];
+  const AV_TXT    = [T.teal,T.ocean,T.gold,'#A5B4FC',T.coral];
+  const av = AV_COLORS[rank%5], avtxt = AV_TXT[rank%5];
+  const hasGH = isGH&&(c.github_followers>0||c.github_total_stars>0);
+  const googleLI = c.full_name?`https://www.google.com/search?q=${encodeURIComponent(`${c.full_name} ${c.current_company||''} linkedin`)}`:'#';
+  const daysAgo = daysSince(c.github_last_active);
+  const activeColor = daysAgo===null?T.textMuted:daysAgo<7?T.teal:daysAgo<30?T.ocean:daysAgo<90?T.gold:T.coral;
+
+  return(
+    <div className="card-3d fade-up" style={{background:T.card,border:`1px solid ${T.cardBorder}`,borderRadius:'1.25rem',overflow:'hidden',position:'relative'}}>
+      {/* AI accent top bar */}
+      <div style={{height:3,background:c.ai_tag==='ai_boost'?`linear-gradient(90deg,${T.teal},${T.ocean})`:c.ai_tag==='ai_relevant'?`linear-gradient(90deg,${T.ocean},${T.primary})`:`linear-gradient(90deg,${T.cardBorder},transparent)`}}/>
+
+      {/* Rank badge (absolute) */}
+      <div style={{position:'absolute',top:16,right:16,zIndex:10,textAlign:'center'}}>
+        <div style={{width:36,height:36,borderRadius:'50%',background:RANK_G,boxShadow:RANK_SHADOWS,display:'flex',alignItems:'center',justifyContent:'center',fontSize:11,fontWeight:900,color:'#fff'}}>#{rank}</div>
+        <div style={{marginTop:4,fontSize:18,fontWeight:900,color:c.total_score>=80?T.teal:c.total_score>=60?T.primary:'#A5B4FC',lineHeight:1}}>{Math.round(c.total_score||0)}</div>
+        <div style={{fontSize:9,color:T.textMuted}}>/ 100</div>
+      </div>
+
+      <div style={{padding:'1.25rem 1.25rem 1.25rem 1.25rem',paddingRight:70}}>
+        {/* Avatar + name */}
+        <div className="flex items-center gap-3 mb-3">
+          <div style={{width:44,height:44,borderRadius:'50%',background:av,color:avtxt,display:'flex',alignItems:'center',justifyContent:'center',fontWeight:900,fontSize:14,flexShrink:0,border:`2px solid ${avtxt}30`}}>{initials}</div>
+          <div style={{flex:1,minWidth:0}}>
+            <div className="flex flex-wrap items-center gap-1.5 mb-0.5">
+              <span style={{color:T.textPrimary,fontWeight:800,fontSize:15}}>{c.full_name||'Unknown'}</span>
+              <span style={{background:src.bg,color:src.text,fontSize:10,fontWeight:700,padding:'1px 6px',borderRadius:4}}>{src.label}</span>
+              <Chip color={ai.text} bg={ai.bg} border={ai.border} small>
+                <span style={{width:5,height:5,borderRadius:'50%',background:ai.text,display:'inline-block'}}/>
+                {ai.label}
+              </Chip>
+              {(c.ai_boost_points||0)>0&&<Chip color={T.teal} bg={T.tealL} border={T.teal} small>+{c.ai_boost_points}pts</Chip>}
+            </div>
+            <p style={{fontSize:12,color:T.textSecondary}}>
+              <span style={{fontWeight:600}}>{c.current_title||'Engineer'}</span>
+              {c.current_company&&<> at <span style={{fontWeight:800,color:'#C7D2FE'}}>{c.current_company}</span></>}
+              {(c.years_experience||0)>0&&<span style={{color:T.textMuted}}> Â· {c.years_experience}y</span>}
+            </p>
+          </div>
+        </div>
+
+        {/* GitHub social proof */}
+        {hasGH&&(
+          <div style={{display:'flex',flexWrap:'wrap',gap:12,background:'rgba(0,0,0,.2)',borderRadius:'.75rem',padding:'.75rem',marginBottom:10,border:`1px solid ${T.teal}20`}}>
+            {(c.github_followers||0)>0&&<span style={{fontSize:11,color:T.textSecondary}}>ðŸ‘¥ <span style={{fontWeight:700,color:'#C7D2FE'}}>{fmt(c.github_followers)}</span></span>}
+            {(c.github_total_stars||0)>0&&<span style={{fontSize:11,color:T.textSecondary}}>â­ <span style={{fontWeight:700,color:T.gold}}>{fmt(c.github_total_stars)}</span></span>}
+            {(c.github_public_repos||0)>0&&<span style={{fontSize:11,color:T.textSecondary}}>ðŸ“ <span style={{fontWeight:700,color:T.ocean}}>{c.github_public_repos}</span></span>}
+            {(c.github_ai_repos||0)>0&&<span style={{fontSize:11,color:T.textSecondary}}>âš¡ <span style={{fontWeight:700,color:T.teal}}>{c.github_ai_repos} AI repos</span></span>}
+            {daysAgo!==null&&<span style={{fontSize:11,color:activeColor,fontWeight:700}}>ðŸŸ¢ {daysAgo<1?'Today':daysAgo===1?'Yesterday':`${daysAgo}d ago`}</span>}
+          </div>
+        )}
+
+        {/* Tags */}
+        <div style={{display:'flex',flexWrap:'wrap',gap:6,marginBottom:10}}>
+          <Chip color={loc.text} bg={loc.bg} border={loc.border} small>{loc.label}</Chip>
+          <Tag bg={co.bg} color={co.color}>{co.label}</Tag>
+          {(c.github_languages||[]).slice(0,3).map(l=><Tag key={l} bg={T.indigoL} color="#A5B4FC">{l}</Tag>)}
+          {(c.linkedin_assessments||[]).slice(0,2).map(a=><Tag key={a} bg={T.tealL} color={T.teal}>âœ“ {a}</Tag>)}
+        </div>
+
+        {/* Score bars â€” Skills, Education, Company only (no Scale) */}
+        <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:10,marginBottom:10}}>
+          <ScoreBarTooltip label="Skills"    value={c.skill_score}     color={T.primary} bg={T.primaryL} tip={`Matched ${(c.skill_matches||[]).length} required skills`}/>
+          <ScoreBarTooltip label="Education" value={c.education_score} color={T.teal}    bg={T.tealL}    tip={`Tier ${c.education_tier||3} institution`}/>
+          <ScoreBarTooltip label="Company"   value={c.company_score}   color={T.ocean}   bg={T.oceanL}   tip={`Tier ${c.company_tier||3} product company`}/>
+        </div>
+
+        {/* Skills */}
+        {(c.skills||[]).length>0&&(
+          <div style={{display:'flex',flexWrap:'wrap',gap:5,marginBottom:10}}>
+            {(c.skills||[]).slice(0,8).map(s=>(
+              <SkillTag key={s} skill={s} matchesJD={(jdSkills||[]).some(j=>j.toLowerCase().includes(s.toLowerCase())||s.toLowerCase().includes(j.toLowerCase()))}/>
+            ))}
+            {(c.skills||[]).length>8&&<Tag bg="rgba(100,116,139,.1)" color={T.textMuted}>+{c.skills.length-8}</Tag>}
+          </div>
+        )}
+
+        {/* AI summary */}
+        {c.ai_summary&&(
+          <div style={{background:'rgba(0,0,0,.3)',borderLeft:`3px solid ${T.primary}`,borderRadius:'0 .5rem .5rem 0',padding:'.6rem .75rem',marginBottom:10,fontSize:11,color:T.textSecondary,fontStyle:'italic',lineHeight:1.6}}>
+            "{c.ai_summary}"
+          </div>
+        )}
+
+        {/* Action buttons â€” GitHub first, LinkedIn 2nd */}
+        <div style={{display:'flex',gap:6,alignItems:'center'}}>
+          {/* GitHub first */}
+          {c.github_url&&(
+            <a href={c.github_url} target="_blank" rel="noopener noreferrer"
+               style={{width:32,height:32,borderRadius:8,background:'#1C1D5E',color:'#fff',display:'flex',alignItems:'center',justifyContent:'center',textDecoration:'none',border:`1px solid ${T.indigo}`}}
+               title="GitHub Profile">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.374 0 0 5.373 0 12c0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23A11.509 11.509 0 0112 5.803c1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576C20.566 21.797 24 17.3 24 12c0-6.627-5.373-12-12-12z"/></svg>
+            </a>
+          )}
+          {/* LinkedIn â€” direct or Google */}
+          {c.linkedin_url?(
+            <a href={c.linkedin_url} target="_blank" rel="noopener noreferrer"
+               style={{width:32,height:32,borderRadius:8,background:'#0A66C2',color:'#fff',display:'flex',alignItems:'center',justifyContent:'center',textDecoration:'none',fontSize:12,fontWeight:700}}
+               title="LinkedIn Profile">in</a>
+          ):(
+            <a href={googleLI} target="_blank" rel="noopener noreferrer"
+               style={{width:32,height:32,borderRadius:8,background:T.oceanL,color:T.ocean,display:'flex',alignItems:'center',justifyContent:'center',textDecoration:'none',fontSize:12,fontWeight:700,border:`1.5px dashed ${T.ocean}`}}
+               title="Find on LinkedIn via Google">in</a>
+          )}
+          {(c.behance_url||c.portfolio_url)&&(
+            <a href={c.behance_url||c.portfolio_url} target="_blank" rel="noopener noreferrer"
+               style={{width:32,height:32,borderRadius:8,background:'#1769FF',color:'#fff',display:'flex',alignItems:'center',justifyContent:'center',textDecoration:'none',fontSize:10,fontWeight:700}}
+               title="Portfolio">Be</a>
+          )}
+          <button onClick={()=>onEduClick(c)} style={{width:32,height:32,borderRadius:8,background:T.goldL,border:`1px solid ${T.gold}40`,cursor:'pointer',fontSize:15,display:'flex',alignItems:'center',justifyContent:'center'}} title="Education">ðŸŽ“</button>
+          <button onClick={()=>setExpanded(e=>!e)} style={{width:32,height:32,borderRadius:8,background:T.indigoL,border:`1px solid ${T.indigo}40`,cursor:'pointer',color:'#A5B4FC',fontSize:13,display:'flex',alignItems:'center',justifyContent:'center'}}>
+            {expanded?'â–²':'â–¼'}
+          </button>
+          {/* GitHub activity quick badge */}
+          {isGH&&c.github_last_active&&(
+            <span style={{fontSize:10,color:activeColor,fontWeight:700,marginLeft:'auto'}}>
+              Last push: {c.github_last_active}
+            </span>
+          )}
+        </div>
+
+        {/* Expanded: GitHub Activity + Repos + Work history */}
+        {expanded&&(
+          <div style={{marginTop:14,paddingTop:14,borderTop:`1px solid ${T.cardBorder}`}}>
+            {isGH&&(
+              <ActivityChart
+                activityByYear={c.github_activity_by_year||{}}
+                lastActive={c.github_last_active}
+                streakDays={c.github_streak_days}
+                weeklyCommits={c.github_weekly_commits}
+              />
+            )}
+            {/* Top repos */}
+            {isGH&&(c.github_top_repos||[]).length>0&&(
+              <div style={{marginTop:12}}>
+                <p style={{color:T.teal,fontSize:10,fontWeight:700,marginBottom:8,textTransform:'uppercase'}}>Top Repositories</p>
+                <div style={{display:'flex',flexDirection:'column',gap:6}}>
+                  {(c.github_top_repos||[]).slice(0,3).map((r,i)=>(
+                    <a key={i} href={r.url} target="_blank" rel="noopener noreferrer"
+                       style={{display:'flex',alignItems:'center',justifyContent:'space-between',padding:'.6rem .75rem',borderRadius:'.6rem',background:r.is_ai?T.tealL:T.indigoL,border:`1px solid ${r.is_ai?T.teal:T.indigo+'40'}`,textDecoration:'none'}}>
+                      <div style={{flex:1,minWidth:0}}>
+                        <div style={{display:'flex',alignItems:'center',gap:4}}>
+                          {r.is_ai&&<span style={{color:T.teal,fontSize:9,fontWeight:700}}>âš¡AI</span>}
+                          <span style={{color:r.is_ai?T.teal:'#A5B4FC',fontSize:11,fontWeight:700}}>{r.name}</span>
+                          {r.language&&<span style={{color:T.ocean,fontSize:10}}>Â· {r.language}</span>}
+                          {r.updated_at&&<span style={{color:T.textMuted,fontSize:9}}>Â· {r.updated_at}</span>}
+                        </div>
+                        {r.description&&<p style={{color:T.textMuted,fontSize:10,marginTop:2,overflow:'hidden',whiteSpace:'nowrap',textOverflow:'ellipsis'}}>{r.description}</p>}
+                      </div>
+                      <div style={{display:'flex',gap:8,marginLeft:8,flexShrink:0}}>
+                        {r.stars>0&&<span style={{color:T.gold,fontSize:10,fontWeight:700}}>â­{fmt(r.stars)}</span>}
+                        {r.forks>0&&<span style={{color:T.textMuted,fontSize:10}}>ðŸ´{r.forks}</span>}
+                      </div>
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
+            {/* Work history */}
+            {(c.work_history||[]).length>0&&(
+              <div style={{marginTop:12}}>
+                <p style={{color:T.ocean,fontSize:10,fontWeight:700,marginBottom:8,textTransform:'uppercase'}}>Work History</p>
+                {(c.work_history||[]).slice(0,4).map((w,i)=>(
+                  <div key={i} style={{display:'flex',justifyContent:'space-between',padding:'.5rem .75rem',borderRadius:'.5rem',background:w.is_current?T.tealL:'rgba(255,255,255,.03)',marginBottom:4,border:`1px solid ${w.is_current?T.teal+'30':T.cardBorder}`}}>
+                    <div>
+                      <span style={{color:w.is_current?T.teal:T.textSecondary,fontSize:11,fontWeight:700}}>{w.title||'Engineer'}</span>
+                      <span style={{color:T.textMuted,fontSize:11}}> at {w.company||'â€”'}</span>
+                      {w.is_current&&<span style={{marginLeft:6,fontSize:9,background:T.teal,color:'#fff',padding:'1px 5px',borderRadius:99,fontWeight:700}}>Current</span>}
+                    </div>
+                    {(w.duration_months||0)>0&&<span style={{color:T.textMuted,fontSize:10}}>{Math.round((w.duration_months||0)/12*10)/10}y</span>}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* â”€â”€ Filter Bar â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+function FilterBar({ filters, onChange, totalShown, totalAll }){
+  const FIELDS = [
+    {k:'dimension',    label:'Sort By',     opts:[['total','Total Score'],['skill','Skills'],['education','Education'],['company','Company']]},
+    {k:'ai_tag',       label:'AI Signal',   opts:[['','All'],['ai_boost','AI Boost âš¡'],['ai_relevant','AI Relevant'],['none','No AI']]},
+    {k:'location_tag', label:'Location',    opts:[['','All'],['primary','BLR / GGN'],['metro_open_to_relocate','Metroâ†’Relocate']]},
+    {k:'company_cat',  label:'Company',     opts:[['','All'],['enterprise','Enterprise'],['mid','Mid-size'],['small','Startup']]},
+    {k:'source',       label:'Source',      opts:[['','All'],['github','GitHub'],['linkedin','LinkedIn'],['behance','Behance']]},
+  ];
+  const hasActive = FIELDS.some(f=>f.k!=='dimension'&&filters[f.k]);
+  return(
+    <div style={{background:T.card,border:`1px solid ${T.cardBorder}`,borderRadius:'1.25rem',padding:'1rem'}}>
+      <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:12}}>
+        <div style={{display:'flex',alignItems:'center',gap:8}}>
+          <span style={{color:T.teal,fontSize:11,fontWeight:700,textTransform:'uppercase',letterSpacing:'.05em'}}>âš™ Filters</span>
+          {hasActive&&(
+            <button onClick={()=>onChange({dimension:'total',ai_tag:'',location_tag:'',company_cat:'',source:''})}
+                    style={{background:T.coralL,color:T.coral,border:`1px solid ${T.coral}30`,borderRadius:99,fontSize:10,padding:'1px 8px',cursor:'pointer',fontWeight:700}}>
+              Clear Ã—
+            </button>
+          )}
+        </div>
+        {totalAll>0&&<span style={{fontSize:11,color:T.textMuted}}><span style={{color:T.primary,fontWeight:700}}>{totalShown}</span> / {totalAll}</span>}
+      </div>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(5,1fr)',gap:8}}>
+        {FIELDS.map(({k,label,opts})=>{
+          const active = k!=='dimension'&&!!filters[k];
+          return(
+            <div key={k}>
+              <label style={{display:'block',fontSize:10,color:active?T.teal:T.textMuted,fontWeight:700,marginBottom:4}}>{label}</label>
+              <select value={filters[k]||''} onChange={e=>onChange({...filters,[k]:e.target.value})}
+                      style={{width:'100%',fontSize:11,padding:'6px 8px',borderRadius:8,background:active?T.tealL:T.bg,color:active?T.teal:T.textSecondary,border:`1.5px solid ${active?T.teal:T.cardBorder}`,outline:'none',cursor:'pointer',fontWeight:600}}>
+                {opts.map(([v,l])=><option key={v} value={v} style={{background:'#0B0C1E'}}>{l}</option>)}
+              </select>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/* â”€â”€ Job Detail â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+function JobDetail({ jdId, onBack }){
+  const [job,setJob]         = useState(null);
+  const [cands,setCands]     = useState([]);
+  const [status,setStatus]   = useState('pending');
+  const [loading,setLoading] = useState(true);
+  const [loadC,setLoadC]     = useState(false);
+  const [total,setTotal]     = useState(0);
+  const [totalPages,setTotalPages]= useState(1);
+  const [page,setPage]       = useState(1);
+  const [eduModal,setEduModal]= useState(null);
+  const [filters,setFilters] = useState({dimension:'total',ai_tag:'',location_tag:'',company_cat:'',source:''});
+  const [statusDetail,setStatusDetail]= useState({found:0,scored:0});
+  const pollRef = useRef(null);
+
+  useEffect(()=>{
+    api.get(`/api/jobs/${jdId}`).then(j=>{setJob(j);setStatus(j.sourcing_status||'pending');setLoading(false);});
+    return()=>{if(pollRef.current)clearInterval(pollRef.current);};
+  },[jdId]);
+
+  const loadBatches = useCallback(async(f,pg=1)=>{
+    setLoadC(true);
+    const qs = new URLSearchParams({dimension:f.dimension||'total',batch:String(pg)});
+    if(f.ai_tag)       qs.set('ai_tag',f.ai_tag);
+    if(f.location_tag) qs.set('location_tag',f.location_tag);
+    if(f.company_cat)  qs.set('company_cat',f.company_cat);
+    if(f.source)       qs.set('source',f.source);
+    const d = await api.get(`/api/jobs/${jdId}/batches?${qs}`);
+    setCands(d.candidates||[]);
+    setTotal(d.total||0);
+    setTotalPages(d.total_pages||1);
+    setLoadC(false);
+  },[jdId]);
+
+  useEffect(()=>{if(status==='done')loadBatches(filters,page);},[status]);
+
+  const handleFilter = f=>{
+    setFilters(f); setPage(1);
+    if(status==='done')loadBatches(f,1);
+  };
+
+  const handlePage = pg=>{
+    setPage(pg);
+    loadBatches(filters,pg);
+    window.scrollTo({top:0,behavior:'smooth'});
+  };
+
+  const startSourcing = async(hard=false)=>{
+    if(hard){await api.del(`/api/jobs/${jdId}/cache`);setCands([]);setTotal(0);setPage(1);}
+    setStatus('running');
+    await api.post(`/api/jobs/${jdId}/source${hard?'?hard_refresh=true':''}`);
+    pollRef.current=setInterval(async()=>{
+      const d=await api.get(`/api/jobs/${jdId}/status`);
+      setStatusDetail({found:d.candidates_found||0,scored:d.candidates_scored||0});
+      setStatus(d.status);
+      if(d.status==='done'||d.status==='error'){
+        clearInterval(pollRef.current);
+        if(d.status==='done'){loadBatches(filters,1);setPage(1);}
+      }
+    },3000);
+  };
+
+  if(loading) return <div style={{padding:'2rem'}}>{[...Array(3)].map((_,i)=><div key={i} className="skeleton" style={{height:64,borderRadius:12,marginBottom:12}}/>)}</div>;
+  if(!job) return <div style={{color:T.coral,padding:'2rem'}}>Job not found</div>;
+
+  const sts = STS[status]||STS.pending;
+  const cat = CAT[job.category]||CAT.other;
+  const jdSkills = job.skills_required||[];
+
+  return(
+    <div style={{display:'flex',flexDirection:'column',gap:16}}>
+      {eduModal&&<EduModal education={eduModal.education} name={eduModal.full_name} skills={eduModal.skills} onClose={()=>setEduModal(null)}/>}
+
+      {/* Back */}
+      <button onClick={onBack} style={{color:T.teal,fontSize:13,fontWeight:700,background:'none',border:'none',cursor:'pointer',display:'flex',alignItems:'center',gap:4,width:'fit-content'}}>
+        â† Back to All Roles
+      </button>
+
+      {/* Header */}
+      <div style={{borderRadius:'1.25rem',overflow:'hidden',border:`1px solid ${T.cardBorder}`}}>
+        {/* Watermark header */}
+        <div style={{background:`linear-gradient(135deg,${T.indigoD} 0%,${T.indigo} 50%,${T.oceanD} 100%)`,padding:'1.5rem',position:'relative',overflow:'hidden'}}>
+          {/* Decorative LK watermark */}
+          <div style={{position:'absolute',right:-20,top:-20,fontSize:120,fontWeight:900,color:'rgba(255,255,255,.04)',fontFamily:'system-ui',letterSpacing:-10,pointerEvents:'none',userSelect:'none'}}>LK</div>
+          <div style={{position:'absolute',bottom:-10,left:16,width:80,height:80,borderRadius:'50%',border:`2px solid rgba(0,191,165,.15)`,pointerEvents:'none'}}/>
+          <div style={{position:'absolute',bottom:0,left:32,width:40,height:40,borderRadius:'50%',border:`2px solid rgba(0,191,165,.1)`,pointerEvents:'none'}}/>
+
+          <div style={{display:'flex',flexDirection:'column',gap:12}}>
+            {/* Top row */}
+            <div style={{display:'flex',alignItems:'flex-start',justifyContent:'space-between',flexWrap:'wrap',gap:12}}>
+              <div>
+                <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:8}}>
+                  <span style={{background:'rgba(255,255,255,.15)',color:'#fff',fontSize:11,fontWeight:700,padding:'2px 10px',borderRadius:99}}>{cat.icon} {cat.label}</span>
+                  <span style={{background:sts.bg,color:sts.text,fontSize:11,fontWeight:700,padding:'2px 10px',borderRadius:99,display:'flex',alignItems:'center',gap:4}}>
+                    <span className={sts.pulse?'pulse-dot':''} style={{width:6,height:6,borderRadius:'50%',background:sts.dot}}/>
+                    {sts.label}
+                  </span>
+                  {job.source==='internal'&&<span style={{background:`${T.gold}20`,color:T.gold,border:`1px solid ${T.gold}40`,fontSize:10,fontWeight:700,padding:'1px 8px',borderRadius:99}}>Internal Role</span>}
+                </div>
+                <h1 style={{color:'#fff',fontSize:22,fontWeight:900,lineHeight:1.2,marginBottom:4}}>{job.title}</h1>
+                <p style={{color:'rgba(255,255,255,.5)',fontSize:12}}>ðŸ“ {job.location} Â· {job.department}</p>
+              </div>
+              {/* Battery status */}
+              {status==='running'&&(
+                <div style={{background:'rgba(0,0,0,.3)',borderRadius:'.75rem',padding:'.75rem 1rem',border:`1px solid ${T.teal}30`}}>
+                  <p style={{color:T.teal,fontSize:10,fontWeight:700,marginBottom:6}}>SOURCING PROGRESS</p>
+                  <BatteryBar status={status} found={statusDetail.found} scored={statusDetail.scored}/>
+                </div>
+              )}
+            </div>
+
+            {/* Action buttons */}
+            <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+              <button onClick={()=>startSourcing(true)} style={{display:'flex',alignItems:'center',gap:6,padding:'8px 16px',borderRadius:10,fontSize:12,fontWeight:700,color:'rgba(255,255,255,.8)',background:'rgba(255,255,255,.1)',border:'1px solid rgba(255,255,255,.2)',cursor:'pointer'}}>
+                ðŸ”„ Hard Refresh
+              </button>
+              <button onClick={()=>startSourcing(false)} disabled={status==='running'} style={{display:'flex',alignItems:'center',gap:6,padding:'8px 20px',borderRadius:10,fontSize:12,fontWeight:900,color:'#fff',background:status==='running'?T.goldL:`linear-gradient(135deg,${T.teal},${T.ocean})`,border:'none',cursor:status==='running'?'not-allowed':'pointer',boxShadow:status==='running'?'none':`0 4px 16px ${T.teal}60`,opacity:status==='running'?.7:1}}>
+                {status==='running'?<><span className="spin">âš™</span> Sourcingâ€¦</>:'â–¶ Source Candidates'}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Skills */}
+        {jdSkills.length>0&&(
+          <div style={{padding:'1rem 1.25rem',background:T.card,borderTop:`1px solid ${T.cardBorder}`}}>
+            <p style={{color:T.teal,fontSize:10,fontWeight:700,textTransform:'uppercase',marginBottom:8}}>Required Skills</p>
+            <div style={{display:'flex',flexWrap:'wrap',gap:6}}>
+              {jdSkills.map(s=><Tag key={s} bg={T.indigoL} color="#A5B4FC">{s}</Tag>)}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Filters */}
+      <FilterBar filters={filters} onChange={handleFilter} totalShown={cands.length} totalAll={total}/>
+
+      {/* Candidates */}
+      {status==='pending'&&(
+        <div style={{textAlign:'center',padding:'5rem 2rem',background:T.card,borderRadius:'1.25rem',border:`2px dashed ${T.primary}30`}}>
+          <div style={{fontSize:48,marginBottom:12}}>ðŸš€</div>
+          <p style={{color:T.textPrimary,fontWeight:800,fontSize:16}}>Ready to source candidates</p>
+          <p style={{color:T.textMuted,fontSize:12,marginTop:4}}>Searches GitHub + LinkedIn + Behance in parallel</p>
+        </div>
+      )}
+
+      {status==='running'&&(
+        <div style={{display:'flex',flexDirection:'column',gap:12}}>
+          <HackerAnimation jdTitle={job.title}/>
+          <div style={{textAlign:'center',padding:'.75rem',background:T.goldL,borderRadius:'.75rem',border:`1px solid ${T.gold}30`}}>
+            <p style={{color:T.gold,fontSize:12,fontWeight:700}}>âš¡ Sourcing in progress Â· Status auto-updates</p>
+          </div>
+        </div>
+      )}
+
+      {loadC&&status==='done'&&(
+        <div style={{display:'flex',flexDirection:'column',gap:10}}>
+          {[...Array(3)].map((_,i)=><div key={i} className="skeleton" style={{height:180,borderRadius:16}}/>)}
+        </div>
+      )}
+
+      {status==='done'&&!loadC&&cands.length===0&&(
+        <div style={{textAlign:'center',padding:'4rem 2rem',background:T.card,borderRadius:'1.25rem'}}>
+          <div style={{fontSize:36,marginBottom:8}}>ðŸ”</div>
+          <p style={{color:T.textSecondary,fontWeight:700}}>No candidates match current filters</p>
+          <button onClick={()=>handleFilter({dimension:'total',ai_tag:'',location_tag:'',company_cat:'',source:''})}
+                  style={{marginTop:12,padding:'6px 16px',background:T.primaryL,color:T.primary,border:`1px solid ${T.primary}30`,borderRadius:99,fontSize:12,fontWeight:700,cursor:'pointer'}}>
+            Clear filters
+          </button>
+        </div>
+      )}
+
+      {status==='done'&&!loadC&&cands.length>0&&(
+        <div style={{display:'flex',flexDirection:'column',gap:10}}>
+          <div style={{display:'flex',alignItems:'center',justifyContent:'space-between'}}>
+            <p style={{color:T.textPrimary,fontSize:13,fontWeight:700}}>
+              <span style={{color:T.teal}}>{cands.length}</span> candidates Â· Page <span style={{color:T.primary}}>{page}</span>/{totalPages}
+            </p>
+            <p style={{color:T.textMuted,fontSize:11}}>Sorted: {filters.dimension==='total'?'Total Score':filters.dimension}</p>
+          </div>
+          {cands.map((c,i)=><CandidateCard key={c.candidate_id} c={c} rank={(page-1)*10+i+1} onEduClick={setEduModal} jdSkills={jdSkills}/>)}
+
+          {/* Pagination */}
+          {totalPages>1&&(
+            <div style={{display:'flex',alignItems:'center',justifyContent:'center',gap:8,padding:'1rem 0'}}>
+              <button onClick={()=>handlePage(page-1)} disabled={page<=1}
+                      style={{padding:'8px 16px',borderRadius:10,background:page<=1?T.indigoL:T.indigo,color:page<=1?T.textMuted:'#fff',border:'none',cursor:page<=1?'not-allowed':'pointer',fontWeight:700,fontSize:12}}>
+                â† Prev 10
+              </button>
+              <div style={{display:'flex',gap:6}}>
+                {[...Array(totalPages)].map((_,i)=>(
+                  <button key={i} onClick={()=>handlePage(i+1)}
+                          style={{width:32,height:32,borderRadius:8,background:page===i+1?T.primary:T.indigoL,color:page===i+1?'#fff':T.textSecondary,border:`1px solid ${page===i+1?T.primary:T.cardBorder}`,cursor:'pointer',fontWeight:700,fontSize:12}}>
+                    {i+1}
+                  </button>
+                ))}
+              </div>
+              <button onClick={()=>handlePage(page+1)} disabled={page>=totalPages}
+                      style={{padding:'8px 16px',borderRadius:10,background:page>=totalPages?T.indigoL:T.primary,color:page>=totalPages?T.textMuted:'#fff',border:'none',cursor:page>=totalPages?'not-allowed':'pointer',fontWeight:700,fontSize:12,boxShadow:page>=totalPages?'none':`0 4px 12px ${T.primary}60`}}>
+                Next 10 â†’
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* â”€â”€ Dashboard â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+function Dashboard({ onSelect }){
+  const [jobs,setJobs]    = useState([]);
+  const [stats,setStats]  = useState(null);
+  const [loading,setL]    = useState(true);
+  const [error,setErr]    = useState(null);
+  const [search,setSearch]= useState('');
+  const [cat,setCat]      = useState('');
+
+  const load = useCallback(async(hard=false)=>{
+    setL(true); setErr(null);
+    try{
+      const qs=new URLSearchParams();
+      if(search) qs.set('search',search);
+      if(cat)    qs.set('category',cat);
+      if(hard)   qs.set('refresh','true');
+      const [j,s] = await Promise.all([api.get(`/api/jobs?${qs}`), api.get('/api/stats')]);
+      setJobs(j.jobs||[]); setStats(s);
+    }catch(e){setErr(e.message);}
+    finally{setL(false);}
+  },[search,cat]);
+
+  useEffect(()=>{load();},[load]);
+
+  const grouped = useMemo(()=>Object.keys(CAT).reduce((acc,k)=>{acc[k]=(jobs||[]).filter(j=>j.category===k);return acc;},{}),[jobs]);
+
+  const STATS_CFG = [
+    {label:'Open Roles',   key:'total_jobs',       grad:`linear-gradient(135deg,${T.indigoD},${T.indigo})`, icon:'ðŸ’¼'},
+    {label:'Sourced',      key:'jobs_sourced',      grad:`linear-gradient(135deg,${T.tealD},${T.teal})`,    icon:'ðŸ¤–'},
+    {label:'Candidates',   key:'total_candidates',  grad:`linear-gradient(135deg,${T.oceanD},${T.ocean})`,  icon:'ðŸ‘¥'},
+    {label:'Scored',       key:'total_scored',      grad:`linear-gradient(135deg,${T.goldD},${T.gold})`,    icon:'â­'},
+  ];
+
+  return(
+    <div style={{display:'flex',flexDirection:'column',gap:20}}>
+      {/* Hero */}
+      <div style={{borderRadius:'1.5rem',overflow:'hidden',boxShadow:`0 8px 48px rgba(28,29,94,.5)`}}>
+        <div style={{background:`linear-gradient(135deg,${T.indigoD} 0%,${T.indigo} 40%,${T.oceanD} 80%,${T.teal} 120%)`,padding:'2rem',position:'relative',overflow:'hidden'}}>
+          {/* BG decoration */}
+          <div style={{position:'absolute',right:-40,top:-40,width:200,height:200,borderRadius:'50%',background:'rgba(0,191,165,.06)',pointerEvents:'none'}}/>
+          <div style={{position:'absolute',right:60,bottom:-20,width:100,height:100,borderRadius:'50%',background:'rgba(53,98,253,.08)',pointerEvents:'none'}}/>
+
+          <div style={{display:'flex',alignItems:'flex-start',justifyContent:'space-between',flexWrap:'wrap',gap:16}}>
+            <div>
+              <h1 style={{color:'#fff',fontSize:28,fontWeight:900,lineHeight:1.1,marginBottom:8}}>
+                Sourcing Agent <span style={{background:`linear-gradient(90deg,${T.teal},${T.ocean})`,WebkitBackgroundClip:'text',WebkitTextFillColor:'transparent'}}>Ken</span>
+              </h1>
+              <p style={{color:'rgba(255,255,255,.5)',fontSize:13}}>AI-powered sourcing Â· LinkedIn Â· GitHub Â· Behance</p>
+            </div>
+            <button onClick={()=>load(true)} style={{display:'flex',alignItems:'center',gap:6,padding:'8px 16px',borderRadius:10,background:'rgba(255,255,255,.1)',border:'1px solid rgba(255,255,255,.15)',color:'rgba(255,255,255,.8)',fontSize:12,fontWeight:700,cursor:'pointer'}}>
+              ðŸ”„ Hard Refresh
+            </button>
+          </div>
+
+          {/* Stats 3D cards */}
+          {stats&&(
+            <div style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:12,marginTop:20}}>
+              {STATS_CFG.map(({label,key,grad,icon})=>(
+                <div key={key} className="float-3d" style={{background:'rgba(255,255,255,.08)',border:'1px solid rgba(255,255,255,.1)',borderRadius:12,padding:'1rem',textAlign:'center',backdropFilter:'blur(8px)'}}>
+                  <div style={{fontSize:24,marginBottom:4}}>{icon}</div>
+                  <div style={{color:'#fff',fontSize:24,fontWeight:900}}>{stats[key]||0}</div>
+                  <div style={{color:'rgba(255,255,255,.5)',fontSize:10,marginTop:2}}>{label}</div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Search + Cat filters */}
+      <div style={{display:'flex',flexDirection:'column',gap:10}}>
+        <input type="text" placeholder="ðŸ”  Search roles by titleâ€¦" value={search} onChange={e=>setSearch(e.target.value)}
+               style={{width:'100%',padding:'12px 16px',borderRadius:12,background:T.card,border:`1.5px solid ${T.cardBorder}`,color:T.textPrimary,fontSize:13,outline:'none',fontFamily:'inherit'}}
+               onFocus={e=>e.target.style.borderColor=T.teal}
+               onBlur={e=>e.target.style.borderColor=T.cardBorder}/>
+        <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+          {[['','All'],...Object.entries(CAT).map(([k,v])=>[k,`${v.icon} ${v.label}`])].map(([k,l])=>(
+            <button key={k} onClick={()=>setCat(k)}
+                    style={{padding:'6px 14px',borderRadius:8,fontSize:12,fontWeight:700,cursor:'pointer',
+                      background: cat===k?CAT[k]?.color||T.teal:T.card,
+                      color: cat===k?'#fff':T.textSecondary,
+                      border:`1.5px solid ${cat===k?CAT[k]?.color||T.teal:T.cardBorder}`,
+                      boxShadow: cat===k?`0 4px 12px ${(CAT[k]?.color||T.teal)}40`:'none',
+                    }}>
+              {l}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Error */}
+      {error&&(
+        <div style={{background:T.coralL,border:`1px solid ${T.coral}30`,borderRadius:16,padding:'2rem',textAlign:'center'}}>
+          <div style={{fontSize:32,marginBottom:8}}>âš ï¸</div>
+          <p style={{color:T.coral,fontWeight:700,marginBottom:12}}>API server not running</p>
+          <code style={{display:'block',background:'rgba(0,0,0,.3)',padding:'10px 16px',borderRadius:8,fontSize:12,color:T.teal}}>
+            uvicorn api_server:app --reload --port 8000
+          </code>
+        </div>
+      )}
+
+      {loading&&!error&&<div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:12}}>{[...Array(9)].map((_,i)=><div key={i} className="skeleton" style={{height:160,borderRadius:16}}/>)}</div>}
+
+      {/* Job grid grouped by category */}
+      {!loading&&!error&&(
+        <div style={{display:'flex',flexDirection:'column',gap:24}}>
+          {Object.entries(CAT).map(([key,cfg])=>{
+            const rows = cat?(cat===key?grouped[key]||[]:[]):grouped[key]||[];
+            if(!rows.length) return null;
+            return(
+              <div key={key}>
+                <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:12}}>
+                  <div style={{width:32,height:32,borderRadius:8,background:cfg.bg||`${cfg.color}20`,border:`1px solid ${cfg.color}40`,display:'flex',alignItems:'center',justifyContent:'center',fontSize:16}}>
+                    {cfg.icon}
+                  </div>
+                  <span style={{color:cfg.color,fontWeight:800,fontSize:15}}>{cfg.label}</span>
+                  <span style={{background:`${cfg.color}15`,color:cfg.color,border:`1px solid ${cfg.color}30`,fontSize:11,fontWeight:700,padding:'1px 8px',borderRadius:99}}>{rows.length}</span>
+                  <div style={{flex:1,height:1,background:`${cfg.color}15`}}/>
+                </div>
+                <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:10}}>
+                  {rows.map(job=><JobCard3D key={job.jd_id} job={job} cfg={cfg} onClick={()=>onSelect(job.jd_id)}/>)}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function JobCard3D({ job, cfg, onClick }){
+  const sts = STS[job.sourcing_status||'pending']||STS.pending;
+  const isInternal = job.source==='internal';
+  const [hov,setHov] = useState(false);
+  return(
+    <button onMouseEnter={()=>setHov(true)} onMouseLeave={()=>setHov(false)} onClick={onClick}
+            style={{textAlign:'left',background:T.card,borderRadius:16,border:`1px solid ${hov?cfg.color:T.cardBorder}`,cursor:'pointer',overflow:'hidden',transition:'all .25s',transform:hov?'perspective(800px) rotateY(-2deg) translateY(-4px)':'none',boxShadow:hov?`0 16px 40px ${cfg.color}20`:'none',width:'100%',padding:0}}>
+      {/* Top color bar */}
+      <div style={{height:3,background:hov?cfg.color:`linear-gradient(90deg,${cfg.color}80,transparent)`}}/>
+      <div style={{padding:'1rem'}}>
+        <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:8}}>
+          <span style={{background:cfg.bg||`${cfg.color}15`,color:cfg.color,border:`1px solid ${cfg.color}30`,fontSize:10,fontWeight:700,padding:'2px 8px',borderRadius:99}}>
+            {cfg.icon} {cfg.label}
+          </span>
+          {isInternal&&<span style={{background:T.goldL,color:T.gold,fontSize:9,fontWeight:700,padding:'1px 6px',borderRadius:99,border:`1px solid ${T.gold}30`}}>Internal</span>}
+        </div>
+        <h3 style={{color:T.textPrimary,fontWeight:800,fontSize:13,lineHeight:1.4,marginBottom:6,overflow:'hidden',display:'-webkit-box',WebkitLineClamp:2,WebkitBoxOrient:'vertical'}}>
+          {job.title}
+        </h3>
+        <p style={{color:T.textMuted,fontSize:11,marginBottom:10}}>ðŸ“ {job.location}</p>
+
+        {(job.skills_required||[]).length>0&&(
+          <div style={{display:'flex',flexWrap:'wrap',gap:4,marginBottom:10}}>
+            {job.skills_required.slice(0,3).map(s=>(
+              <span key={s} style={{background:T.indigoL,color:'#A5B4FC',fontSize:9,fontWeight:700,padding:'1px 6px',borderRadius:4}}>{s}</span>
+            ))}
+            {job.skills_required.length>3&&<span style={{color:T.textMuted,fontSize:9}}>+{job.skills_required.length-3}</span>}
+          </div>
+        )}
+
+        {/* Hover analytics overlay */}
+        {hov&&job.candidates_found>0&&(
+          <div style={{background:'rgba(0,0,0,.3)',borderRadius:8,padding:'.5rem',marginBottom:8,border:`1px solid ${T.cardBorder}`}}>
+            <div style={{display:'flex',justifyContent:'space-between',fontSize:10}}>
+              <span style={{color:T.textMuted}}>Found</span><span style={{color:T.teal,fontWeight:700}}>{job.candidates_found}</span>
+            </div>
+            <div style={{display:'flex',justifyContent:'space-between',fontSize:10,marginTop:2}}>
+              <span style={{color:T.textMuted}}>Scored</span><span style={{color:T.ocean,fontWeight:700}}>{job.candidates_scored||0}</span>
+            </div>
+          </div>
+        )}
+
+        <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',paddingTop:8,borderTop:`1px solid ${T.cardBorder}`}}>
+          <span style={{display:'inline-flex',alignItems:'center',gap:4,fontSize:10,fontWeight:700,background:sts.bg,color:sts.text,padding:'2px 8px',borderRadius:99}}>
+            <span className={sts.pulse?'pulse-dot':''} style={{width:5,height:5,borderRadius:'50%',background:sts.dot}}/>
+            {sts.label}
+          </span>
+          {(job.candidates_found||0)>0&&(
+            <span style={{fontSize:10,fontWeight:700,color:T.teal,background:T.tealL,padding:'1px 6px',borderRadius:99}}>
+              ðŸ‘¥ {job.candidates_found}
+            </span>
+          )}
+        </div>
+      </div>
+    </button>
+  );
+}
+
+/* â”€â”€ App â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+function App(){
+  const [page, setPage] = useState(null);
+  return(
+    <div style={{minHeight:'100vh',background:'#F0F1FF'}}>
+      <nav style={{background:'rgba(28,29,94,.97)',borderBottom:`1px solid rgba(255,255,255,.08)`,position:'sticky',top:0,zIndex:40,backdropFilter:'blur(16px)',boxShadow:'0 2px 20px rgba(28,29,94,.2)'}}>
+        <div style={{maxWidth:1200,margin:'0 auto',padding:'0 1.5rem',height:52,display:'flex',alignItems:'center',justifyContent:'space-between'}}>
+          <button onClick={()=>setPage(null)} style={{display:'flex',alignItems:'center',gap:10,background:'none',border:'none',cursor:'pointer'}}>
+            <LKLogo size={34}/>
+            <div style={{textAlign:'left'}}>
+              <span style={{color:'#fff',fontWeight:900,fontSize:15,display:'block',lineHeight:1}}>Sourcing Agent Ken</span>
+              <span style={{color:'rgba(255,255,255,.4)',fontSize:10}}>by Lenskart</span>
+            </div>
+          </button>
+          <div style={{display:'flex',alignItems:'center',gap:8}}>
+            <span className="glow" style={{display:'inline-flex',alignItems:'center',gap:5,padding:'4px 12px',borderRadius:99,background:'rgba(0,191,165,.15)',border:`1px solid ${T.teal}`,fontSize:11,fontWeight:700,color:T.teal}}>
+              <span className="pulse-dot" style={{width:5,height:5,borderRadius:'50%',background:T.teal}}/>
+              Live
+            </span>
+          </div>
+        </div>
+      </nav>
+      <main style={{maxWidth:1200,margin:'0 auto',padding:'1.5rem'}}>
+        {page?<JobDetail jdId={page} onBack={()=>setPage(null)}/>:<Dashboard onSelect={setPage}/>}
+      </main>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
+
